@@ -468,6 +468,24 @@ class MonadicChainingTest < Minitest::Test
     end
   end
 
+  class ParameterlessOperation < TypedOperation::Base
+    include Dry::Monads[:result]
+
+    def perform
+      Success({parameterless: true})
+    end
+  end
+
+  def test_smart_then_calls_parameterless_operation_without_arguments
+    chain = CreateUserFromKwargs.then(ParameterlessOperation)
+
+    result = chain.call(email: "test@example.com", name: "Alice")
+
+    assert result.success?, "Expected success but got: #{result.inspect}"
+    assert_equal "test@example.com", result.value![:email]
+    assert result.value![:parameterless]
+  end
+
   def test_then_spreads_always_splats_as_kwargs
     chain = ValidateUserInput.then_spreads(CreateUserFromKwargs)
 
