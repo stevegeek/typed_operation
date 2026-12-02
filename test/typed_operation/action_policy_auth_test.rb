@@ -73,6 +73,15 @@ module TypedOperation
       end
     end
 
+    class TestOperationInheritingAuthRecord < TestOperationWithAuthRecord
+    end
+
+    class TestOperationOverridingAuthRecord < TestOperationWithAuthRecord
+      authorized_via :initiator do
+        true
+      end
+    end
+
     class TestOperationWithAuthViaMultiple < TestOperationWithRequiredAuth
       authorized_via :initiator, :friend do
         initiator.name == "Admin" && friend.name == "Alice"
@@ -206,6 +215,19 @@ module TypedOperation
 
     def test_fails_to_authorize_with_record
       assert_raises(ActionPolicy::Unauthorized) { TestOperationWithAuthRecord.with(your_name: "Alice", initiator: @admin, friend: @not_admin).call }
+    end
+
+    def test_subclass_inherits_record_to_authorize
+      assert_equal :friend, TestOperationInheritingAuthRecord.operation_record_to_authorize
+      assert_equal "Hi Alice! I am Admin", TestOperationInheritingAuthRecord.with(your_name: "Alice", initiator: @admin, friend: @alice).call
+    end
+
+    def test_subclass_fails_to_authorize_with_inherited_record
+      assert_raises(ActionPolicy::Unauthorized) { TestOperationInheritingAuthRecord.with(your_name: "Alice", initiator: @admin, friend: @not_admin).call }
+    end
+
+    def test_authorized_via_without_record_clears_inherited_record
+      assert_nil TestOperationOverridingAuthRecord.operation_record_to_authorize
     end
 
     def test_authorizes_with_multiple_via
