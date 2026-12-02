@@ -241,6 +241,88 @@ class ContextTest < Minitest::Test
     refute_equal ctx, {a: 1}
   end
 
+  def test_dup_copies_data
+    ctx = TypedOperation::Context.new(a: 1)
+    copy = ctx.dup
+
+    copy[:a] = 2
+    copy.b = 3
+
+    assert_equal({a: 1}, ctx.to_h)
+    assert_equal({a: 2, b: 3}, copy.to_h)
+    refute copy.frozen?
+  end
+
+  def test_clone_copies_data
+    ctx = TypedOperation::Context.new(a: 1)
+    copy = ctx.clone
+
+    copy[:a] = 2
+    copy.b = 3
+
+    assert_equal({a: 1}, ctx.to_h)
+    assert_equal({a: 2, b: 3}, copy.to_h)
+  end
+
+  def test_freeze_makes_context_read_only
+    ctx = TypedOperation::Context.new(a: 1).freeze
+
+    assert_raises(FrozenError) { ctx[:a] = 2 }
+    assert_raises(FrozenError) { ctx.a = 2 }
+    assert_equal 1, ctx[:a]
+    assert_equal 1, ctx.a
+  end
+
+  def test_clone_of_frozen_context
+    ctx = TypedOperation::Context.new(a: 1).freeze
+    copy = ctx.clone
+
+    assert copy.frozen?
+    assert_raises(FrozenError) { copy.a = 2 }
+
+    frozen_copy = TypedOperation::Context.new(a: 1).clone(freeze: true)
+    assert_raises(FrozenError) { frozen_copy.a = 2 }
+
+    unfrozen = ctx.clone(freeze: false)
+    unfrozen.a = 2
+
+    refute unfrozen.frozen?
+    assert_equal 2, unfrozen.a
+    assert_equal 1, ctx.a
+  end
+
+  def test_dup_of_frozen_context_is_writable
+    ctx = TypedOperation::Context.new(a: 1).freeze
+    copy = ctx.dup
+
+    copy.a = 2
+
+    assert_equal 2, copy.a
+    assert_equal 1, ctx.a
+  end
+
+  def test_eql_and_hash
+    ctx1 = TypedOperation::Context.new(a: 1, b: 2)
+    ctx2 = TypedOperation::Context.new(a: 1, b: 2)
+
+    assert ctx1.eql?(ctx2)
+    assert_equal ctx1.hash, ctx2.hash
+    assert_equal :found, {ctx1 => :found}[ctx2]
+    assert_equal 1, [ctx1, ctx2].uniq.size
+    refute ctx1.eql?({a: 1, b: 2})
+    refute ctx1.eql?(TypedOperation::Context.new(a: 1, b: 3))
+  end
+
+  def test_eql_and_hash_with_subclass
+    custom_class = Class.new(TypedOperation::Context)
+    ctx = TypedOperation::Context.new(a: 1)
+    custom = custom_class.new(a: 1)
+
+    assert ctx.eql?(custom)
+    assert custom.eql?(ctx)
+    assert_equal ctx.hash, custom.hash
+  end
+
   def test_inspect
     ctx = TypedOperation::Context.new(name: "test")
 
