@@ -94,6 +94,46 @@ class CoreConceptsTest < Minitest::Test
     assert operation.after_called
   end
 
+  class OperationWithPrivatePrepare < TypedOperation::Base
+    param :value, Integer
+
+    def perform
+      value
+    end
+
+    private
+
+    def prepare
+      raise ArgumentError, "invalid" if value.negative?
+    end
+  end
+
+  def test_private_prepare_hook_runs
+    error = assert_raises(ArgumentError) { OperationWithPrivatePrepare.new(value: -1) }
+    assert_equal "invalid", error.message
+    assert_equal 1, OperationWithPrivatePrepare.call(value: 1)
+  end
+
+  class OperationWithProtectedPrepare < TypedOperation::Base
+    param :value, Integer
+
+    def perform
+      value
+    end
+
+    protected
+
+    def prepare
+      raise ArgumentError, "invalid" if value.negative?
+    end
+  end
+
+  def test_protected_prepare_hook_runs
+    error = assert_raises(ArgumentError) { OperationWithProtectedPrepare.new(value: -1) }
+    assert_equal "invalid", error.message
+    assert_equal 1, OperationWithProtectedPrepare.call(value: 1)
+  end
+
   class CoerceOperation < TypedOperation::Base
     param :user_id, Integer, &:to_i
 

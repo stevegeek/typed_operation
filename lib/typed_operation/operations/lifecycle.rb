@@ -8,7 +8,7 @@ module TypedOperation
       # This is called by Literal on initialization of underlying Struct/Data.
       #: () -> void
       def after_initialize
-        prepare if respond_to?(:prepare)
+        prepare if respond_to?(:prepare, true)
       end
     end
   end

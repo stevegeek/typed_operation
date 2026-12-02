@@ -16,6 +16,7 @@
 - `.then` and `Pipeline` steps can call an operation that has no params.
 - `Pipeline` now returns a Result when its first step is a `transform` or `fallback`.
 - `Context#dup`/`#clone` copy the context's data, and `#freeze` makes it read-only.
+- A private or protected `prepare` hook now runs on initialization.
 
 ## [1.0.0] - 2026/04/16
 
