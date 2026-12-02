@@ -486,4 +486,37 @@ class PipelineTest < Minitest::Test
     error = assert_raises(ArgumentError) { pipeline.call(input: "test") }
     assert_match(/greeting/, error.message)
   end
+
+  class ParameterlessOperation < TypedOperation::Base
+    include Dry::Monads[:result]
+
+    def perform
+      Success(parameterless: true)
+    end
+  end
+
+  def test_pipeline_parameterless_step_in_the_middle
+    pipeline = TypedOperation::Pipeline.build do
+      step :validate, KwargsValidateOperation
+      step :mark, ParameterlessOperation
+      step :shout, KwargsShoutOperation
+    end
+
+    result = pipeline.call(input: "test")
+
+    assert result.success?, "Expected success but got: #{result.inspect}"
+    assert_equal({input: "test", validated: true, parameterless: true, shout: "TEST!"}, result.value!)
+  end
+
+  def test_pipeline_parameterless_last_step
+    pipeline = TypedOperation::Pipeline.build do
+      step :validate, KwargsValidateOperation
+      step :mark, ParameterlessOperation
+    end
+
+    result = pipeline.call(input: "test")
+
+    assert result.success?, "Expected success but got: #{result.inspect}"
+    assert_equal({input: "test", validated: true, parameterless: true}, result.value!)
+  end
 end

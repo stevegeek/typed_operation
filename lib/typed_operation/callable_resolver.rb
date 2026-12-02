@@ -21,10 +21,7 @@ module TypedOperation
       op_class = extract_operation_class(operation)
       return false unless op_class.respond_to?(:positional_parameters)
 
-      positional = op_class.positional_parameters
-      keywords = op_class.keyword_parameters
-
-      keywords.any? && positional.empty?
+      op_class.positional_parameters.empty?
     end
 
     private
