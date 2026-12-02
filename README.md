@@ -102,6 +102,8 @@ end
 OrderPipeline.call(order_id: 123, send_email: true)
 ```
 
+An `on_failure` handler that does not return a Result (like the logger call above) leaves the original Failure as the pipeline's result.
+
 ### Result Types
 
 TypedOperation includes built-in `Success`/`Failure` types for explicit error handling:

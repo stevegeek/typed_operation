@@ -98,7 +98,16 @@ end
 
 ### on_failure(&block)
 
-Define a failure handler for the entire pipeline. Called with the failure value and step name when any step fails. The handler's return value becomes the final result. If the handler itself fails, that failure is returned.
+Define a failure handler for the entire pipeline. Called with the failure value and step name when any step fails. If the handler returns a Result, it is used: a Failure is returned by the pipeline, and a Success lets the pipeline continue with the next step. Any other return value, such as `nil` from a logging call, is ignored and the step's original failure is returned.
+
+```ruby
+pipeline = TypedOperation::Pipeline.build do
+  step :validate, ValidateOrder
+  step :process, ProcessOrder
+
+  on_failure { |error, step_name| Rails.logger.error("#{step_name} failed: #{error}") }
+end
+```
 
 Note: `on_failure` does not run if a `fallback` successfully handles the failure (fallback recovers before `on_failure` would trigger).
 

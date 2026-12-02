@@ -81,9 +81,15 @@ module TypedOperation
       #: (untyped) -> untyped
       def handle_failure(result)
         if result.failure? && @failure_handler
-          return @failure_handler.call(Result.wrap(result).error, @name)
+          handled = @failure_handler.call(Result.wrap(result).error, @name)
+          return handled if result?(handled)
         end
         result
+      end
+
+      #: (untyped) -> bool
+      def result?(value)
+        value.respond_to?(:success?) && value.respond_to?(:failure?)
       end
 
       #: (untyped) -> untyped
