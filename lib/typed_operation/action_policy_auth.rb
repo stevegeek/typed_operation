@@ -65,8 +65,8 @@ module TypedOperation
           unless parameters.include?(record) || method_defined?(record) || private_method_defined?(record)
             raise ArgumentError, "to_authorize must be called with a valid param or method name"
           end
-          @_to_authorize_param = record
         end
+        @_to_authorize_param = record
 
         # Configure action policy to use the param named in via as the context when instantiating the policy.
         # ::ActionPolicy::Behaviour does not provide a authorize(*ids) method, so we have call once per param.
@@ -121,6 +121,7 @@ module TypedOperation
         subclass.instance_variable_set(:@_policy_class, @_policy_class)
         subclass.instance_variable_set(:@_policy_method, @_policy_method)
         subclass.instance_variable_set(:@_action_type, @_action_type)
+        subclass.instance_variable_set(:@_to_authorize_param, @_to_authorize_param)
       end
     end
 
