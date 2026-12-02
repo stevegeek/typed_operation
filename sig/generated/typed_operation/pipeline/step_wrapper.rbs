@@ -41,6 +41,9 @@ module TypedOperation
       # : (untyped) -> untyped
       def handle_failure: (untyped) -> untyped
 
+      # : (untyped) -> bool
+      def result?: (untyped) -> bool
+
       # : (untyped) -> untyped
       def normalize_input: (untyped) -> untyped
     end
