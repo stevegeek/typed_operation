@@ -126,6 +126,35 @@ module TypedOperation
       end
     end
 
+    #: (untyped) -> bool
+    def eql?(other)
+      other.is_a?(Context) && @data.eql?(other.to_h)
+    end
+
+    #: () -> Integer
+    def hash
+      [Context, @data].hash
+    end
+
+    #: (Context) -> void
+    def initialize_copy(other)
+      super
+      @data = @data.dup
+    end
+
+    # Ruby freezes a clone without calling #freeze, and only after this method returns.
+    #: (Context, ?freeze: bool?) -> void
+    def initialize_clone(other, freeze: nil)
+      super
+      @data.freeze if freeze || (freeze.nil? && other.frozen?)
+    end
+
+    #: () -> self
+    def freeze
+      @data.freeze
+      super
+    end
+
     # Provide dot access for reading and writing values.
     #: (Symbol, *untyped) ?{ (*untyped) -> untyped } -> untyped
     def method_missing(name, *args, &block)
