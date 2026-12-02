@@ -85,15 +85,16 @@ module TypedOperation
     def build_chain
       return EmptyPipelineChain.new if @steps.empty?
 
-      @steps.each_with_index.reduce(nil) do |current_chain, (step, index)|
-        is_first = index == 0
-        wrapped = wrap_step(step, first_step: is_first)
+      first_step, *rest = @steps
+      initial_chain = case first_step[:type]
+      when :transform, :fallback
+        combine_into_chain(EmptyPipelineChain.new, first_step, wrap_step(first_step))
+      else
+        wrap_step(first_step, first_step: true)
+      end
 
-        if current_chain.nil?
-          wrapped
-        else
-          combine_into_chain(current_chain, step, wrapped)
-        end
+      rest.reduce(initial_chain) do |current_chain, step|
+        combine_into_chain(current_chain, step, wrap_step(step))
       end
     end
 

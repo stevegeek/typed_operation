@@ -14,6 +14,7 @@
 - Tracing now stops when an explained operation exits via `throw` or a non-`StandardError` exception.
 - `explain` inside `Instrumentation.explaining` no longer ends the enclosing trace or prints its tree twice.
 - `.then` and `Pipeline` steps can call an operation that has no params.
+- `Pipeline` now returns a Result when its first step is a `transform` or `fallback`.
 
 ## [1.0.0] - 2026/04/16
 

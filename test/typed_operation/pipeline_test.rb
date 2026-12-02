@@ -519,4 +519,41 @@ class PipelineTest < Minitest::Test
     assert result.success?, "Expected success but got: #{result.inspect}"
     assert_equal({input: "test", validated: true, parameterless: true}, result.value!)
   end
+
+  def test_pipeline_with_only_a_transform_returns_success
+    pipeline = TypedOperation::Pipeline.build do
+      transform { |ctx| {doubled: ctx[:value] * 2} }
+    end
+
+    result = pipeline.call(value: 2)
+
+    assert result.success?, "Expected success but got: #{result.inspect}"
+    assert_equal({doubled: 4}, result.value!)
+  end
+
+  def test_pipeline_starting_with_transform_feeds_following_step
+    pipeline = TypedOperation::Pipeline.build do
+      transform { |ctx| {input: ctx[:raw].strip} }
+      step :shout, KwargsShoutOperation
+    end
+
+    result = pipeline.call(raw: "  test  ")
+
+    assert result.success?, "Expected success but got: #{result.inspect}"
+    assert_equal({input: "test", shout: "TEST!"}, result.value!)
+  end
+
+  def test_pipeline_starting_with_fallback_skips_it_and_runs_following_step
+    fallback_called = false
+    pipeline = TypedOperation::Pipeline.build do
+      fallback { |_error| fallback_called = true }
+      step :shout, KwargsShoutOperation
+    end
+
+    result = pipeline.call(input: "test")
+
+    refute fallback_called
+    assert result.success?, "Expected success but got: #{result.inspect}"
+    assert_equal({input: "test", shout: "TEST!"}, result.value!)
+  end
 end
