@@ -17,6 +17,7 @@
 - `Pipeline` now returns a Result when its first step is a `transform` or `fallback`.
 - `Context#dup`/`#clone` copy the context's data, and `#freeze` makes it read-only.
 - A private or protected `prepare` hook now runs on initialization.
+- Pipeline `on_failure` handlers that return a non-Result no longer crash the pipeline; the original failure is returned.
 
 ## [1.0.0] - 2026/04/16
 

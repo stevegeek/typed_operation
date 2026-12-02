@@ -556,4 +556,135 @@ class PipelineTest < Minitest::Test
     assert result.success?, "Expected success but got: #{result.inspect}"
     assert_equal({input: "test", shout: "TEST!"}, result.value!)
   end
+
+  class KwargsRejectOperation < TypedOperation::Base
+    include Dry::Monads[:result]
+
+    param :input, String
+
+    def perform
+      Failure(:rejected)
+    end
+  end
+
+  def test_pipeline_on_failure_returning_nil_for_middle_step_returns_original_failure
+    pipeline = TypedOperation::Pipeline.build do
+      step :validate, KwargsValidateOperation
+      step :reject, KwargsRejectOperation
+      step :shout, KwargsShoutOperation
+      on_failure { |_error, _step_name| nil }
+    end
+
+    result = pipeline.call(input: "test")
+
+    assert result.failure?
+    assert_equal :rejected, result.failure
+  end
+
+  def test_pipeline_on_failure_returning_nil_for_last_step_returns_original_failure
+    pipeline = TypedOperation::Pipeline.build do
+      step :validate, KwargsValidateOperation
+      step :reject, KwargsRejectOperation
+      on_failure { |_error, _step_name| nil }
+    end
+
+    result = pipeline.call(input: "test")
+
+    assert result.failure?
+    assert_equal :rejected, result.failure
+  end
+
+  def test_pipeline_on_failure_returning_non_result_for_middle_step_returns_original_failure
+    [:logged, "logged"].each do |handler_value|
+      pipeline = TypedOperation::Pipeline.build do
+        step :validate, KwargsValidateOperation
+        step :reject, KwargsRejectOperation
+        step :shout, KwargsShoutOperation
+        on_failure { |_error, _step_name| handler_value }
+      end
+
+      result = pipeline.call(input: "test")
+
+      assert result.failure?, "Expected failure for handler returning #{handler_value.inspect}"
+      assert_equal :rejected, result.failure
+    end
+  end
+
+  def test_pipeline_on_failure_returning_non_result_for_last_step_returns_original_failure
+    [:logged, "logged"].each do |handler_value|
+      pipeline = TypedOperation::Pipeline.build do
+        step :validate, KwargsValidateOperation
+        step :reject, KwargsRejectOperation
+        on_failure { |_error, _step_name| handler_value }
+      end
+
+      result = pipeline.call(input: "test")
+
+      assert result.failure?, "Expected failure for handler returning #{handler_value.inspect}"
+      assert_equal :rejected, result.failure
+    end
+  end
+
+  def test_pipeline_on_failure_returning_nil_for_first_step_returns_original_failure
+    pipeline = TypedOperation::Pipeline.build do
+      step :reject, KwargsRejectOperation
+      on_failure { |_error, _step_name| nil }
+    end
+
+    result = pipeline.call(input: "test")
+
+    refute_nil result
+    assert result.failure?
+    assert_equal :rejected, result.failure
+  end
+
+  def test_pipeline_on_failure_returning_success_continues_with_next_step
+    pipeline = TypedOperation::Pipeline.build do
+      step :validate, KwargsValidateOperation
+      step :reject, KwargsRejectOperation
+      step :shout, KwargsShoutOperation
+      on_failure { |_error, _step_name| Dry::Monads::Success(input: "recovered") }
+    end
+
+    result = pipeline.call(input: "test")
+
+    assert result.success?, "Expected success but got: #{result.inspect}"
+    assert_equal "RECOVERED!", result.value![:shout]
+  end
+
+  class BuiltInRejectOperation < TypedOperation::Base
+    include TypedOperation::Result::Mixin
+
+    REJECTION = TypedOperation::Result::Failure.new(:rejected)
+
+    param :input, String
+
+    def perform
+      REJECTION
+    end
+  end
+
+  class BuiltInValidateOperation < TypedOperation::Base
+    include TypedOperation::Result::Mixin
+
+    param :input, String
+
+    def perform
+      Success(input: input)
+    end
+  end
+
+  def test_pipeline_on_failure_returning_nil_returns_step_result_with_built_in_adapter
+    TypedOperation.reset_configuration!
+
+    pipeline = TypedOperation::Pipeline.build do
+      step :validate, BuiltInValidateOperation
+      step :reject, BuiltInRejectOperation
+      on_failure { |_error, _step_name| nil }
+    end
+
+    result = pipeline.call(input: "test")
+
+    assert_same BuiltInRejectOperation::REJECTION, result
+  end
 end
