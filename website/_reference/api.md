@@ -231,6 +231,7 @@ Convert instance to a proc that calls `#call`.
 ### #prepare
 
 Called after initialization, before execution. Use for validation or setup.
+It may be public, protected or private.
 
 ```ruby
 def prepare
